@@ -1,0 +1,44 @@
+# I use Docker Compose so local dev mirrors Azure Container Apps:
+# - the API is a container
+# - the DB is a container
+# - config is environment variables
+# - the network is predictable (service-to-service DNS)
+
+services:
+  db:
+    image: postgres:16
+    container_name: wg-bms-db
+    environment:
+      POSTGRES_USER: wg_bms
+      POSTGRES_PASSWORD: wg_bms_dev_password
+      POSTGRES_DB: wg_bms
+    ports:
+      # Expose DB to my laptop tools (optional). Containers will use internal network anyway.
+      - "5432:5432"
+    volumes:
+      - wg_bms_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wg_bms -d wg_bms"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    # Build from local Dockerfile
+    build:
+      context: ../api
+      dockerfile: Dockerfile
+    container_name: wg-bms-api
+    env_file:
+      - ../api/.env.local
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    # In dev we mount the code for fast iteration (hot reload happens via uvicorn --reload)
+    volumes:
+      - ../api:/app
+
+volumes:
+  wg_bms_pg:

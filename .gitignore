@@ -1,0 +1,18 @@
+# I never commit secrets
+**/.env
+**/.env.*
+!.env.example
+
+# I never commit Python local artifacts
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# I never commit editor settings
+.vscode/
+.DS_Store
+
+# If we ever mount local data folders
+**/data/
