@@ -16,4 +16,4 @@ COPY . .
 # I run uvicorn in a way that works in containers + ACA
 # - bind to 0.0.0.0 so traffic can reach it
 # - use PORT env var (defaults to 8000 if not set)
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --reload"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

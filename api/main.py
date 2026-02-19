@@ -1,7 +1,4 @@
-# This is the container entrypoint.
-# In Azure Container Apps, the container will run this service the same way.
-
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
 from app.core.config import settings
@@ -12,14 +9,19 @@ app = FastAPI(title="wg-bms API", version="0.1.0")
 
 @app.get("/health")
 def health():
+    # Liveness: the app process is running
     return {"status": "ok", "env": settings.app_env, "app": settings.app_name}
 
 
-@app.get("/db-check")
-def db_check():
-    # I keep this endpoint temporarily during setup:
-    # - confirms API can reach Postgres
-    # We'll remove or protect it later in production.
-    with engine.connect() as conn:
-        result = conn.execute(text("SELECT 1")).scalar()
-    return {"db": "ok", "result": result}
+@app.get("/ready")
+def ready():
+    # Readiness: app can reach its critical dependencies (DB)
+    # In production, we usually don't want this used as a public "DB test endpoint"
+    # but it is very useful for platform readiness checks.
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"ready": True}
+    except Exception:
+        # Avoid leaking detailed DB errors to callers
+        raise HTTPException(status_code=503, detail="Service not ready")
